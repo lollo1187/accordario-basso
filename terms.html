@@ -663,7 +663,7 @@
   }
   window.addEventListener('hashchange', () => {
     const h = normalizeLang(location.hash.replace(/^#/, ''));
-    if (h) applyLang(h, false);
+    if (h) applyLang(h, true);
   });
 
   applyLang(detectLang(), false);
