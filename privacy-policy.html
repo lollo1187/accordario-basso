@@ -768,7 +768,7 @@
 
   function normalizeLang(raw) {
     if (!raw) return null;
-    const code = String(raw).trim().toLowerCase().replace('_', '-');
+    const code = String(raw).trim().toLowerCase().replace(/_/g, '-');
     if (code === 'all') return 'all';
     const base = code.split('-')[0];
     if (base === 'in') return 'id';
@@ -776,9 +776,11 @@
   }
 
   function detectInitialLang() {
-    const params = new URLSearchParams(window.location.search);
-    const q = normalizeLang(params.get('lang'));
-    if (q) return q;
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const q = normalizeLang(params.get('lang'));
+      if (q) return q;
+    } catch (_) {}
     const h = normalizeLang(window.location.hash.replace(/^#/, ''));
     if (h) return h;
     const navList = Array.isArray(navigator.languages) && navigator.languages.length
@@ -791,7 +793,7 @@
     return 'en';
   }
 
-  function applyLang(lang, updateHash) {
+  function applyLang(lang, updateUrl) {
     const target = normalizeLang(lang) || 'en';
     const showAll = target === 'all';
     sections.forEach(sec => {
@@ -800,11 +802,14 @@
     dividers.forEach(hr => {
       hr.hidden = !showAll;
     });
-    nav.querySelectorAll('[data-lang]').forEach(el => {
-      const active = el.getAttribute('data-lang') === target;
-      el.classList.toggle('is-active', active);
-      el.setAttribute('aria-current', active ? 'true' : 'false');
-    });
+    if (nav) {
+      nav.querySelectorAll('[data-lang]').forEach(el => {
+        const active = el.getAttribute('data-lang') === target;
+        el.classList.toggle('is-active', active);
+        if (active) el.setAttribute('aria-current', 'true');
+        else el.removeAttribute('aria-current');
+      });
+    }
     const appName = APP_NAMES[target] || APP_NAMES.en;
     if (appNameEl) {
       appNameEl.textContent = appName;
@@ -817,25 +822,34 @@
       allLink.textContent = ALL_LABELS[target];
     }
     document.documentElement.lang = showAll ? 'en' : target;
-    if (updateHash) {
+    if (updateUrl) {
       try {
-        history.replaceState(null, '', '#' + target);
-      } catch (e) {
-        window.location.hash = target;
+        const url = new URL(window.location.href);
+        url.searchParams.set('lang', target);
+        url.hash = showAll ? '' : '#' + target;
+        history.replaceState(null, '', url.toString());
+      } catch (_) {
+        try {
+          history.replaceState(null, '', '#' + target);
+        } catch (e) {
+          window.location.hash = target;
+        }
       }
     }
   }
 
-  nav.addEventListener('click', e => {
-    const btn = e.target.closest('[data-lang]');
-    if (!btn) return;
-    e.preventDefault();
-    applyLang(btn.getAttribute('data-lang'), true);
-  });
+  if (nav) {
+    nav.addEventListener('click', e => {
+      const btn = e.target.closest('[data-lang]');
+      if (!btn) return;
+      e.preventDefault();
+      applyLang(btn.getAttribute('data-lang'), true);
+    });
+  }
 
   window.addEventListener('hashchange', () => {
     const h = normalizeLang(window.location.hash.replace(/^#/, ''));
-    if (h) applyLang(h, false);
+    if (h) applyLang(h, true);
   });
 
   applyLang(detectInitialLang(), false);
