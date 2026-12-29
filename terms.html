@@ -115,6 +115,7 @@
     padding-top: 14px;
     border-top: 1px solid var(--line);
   }
+  main > section[id] { scroll-margin-top: 24px; }
   section > h2:first-of-type {
     border-top: 0;
     padding-top: 0;
@@ -169,7 +170,7 @@
   </div>
 
   <h1 id="pageTitle">Terms of Service</h1>
-  <p class="meta">App: <strong id="appNameMeta">Accordario Basso</strong> (<code>it.accordario.basso</code>) &middot; Developer: <strong>Lorenzo Zanini</strong> &middot; Last updated: 2026-12-22</p>
+  <p class="meta">App: <strong id="appNameMeta">Accordario Basso</strong> (<code>it.accordario.basso</code>) &middot; Developer: <strong>Lorenzo Zanini</strong> &middot; Last updated: 2026-12-29</p>
 
   <nav class="lang-nav" id="langNav" aria-label="Language">
     <a href="#en" data-lang="en">English</a>
@@ -660,8 +661,15 @@
         try {
           history.replaceState(null, '', location.pathname + (showAll ? '' : '#' + effective));
         } catch (e) {
-          location.hash = showAll ? '' : effective;
+          const nextHash = showAll ? '' : '#' + effective;
+          if (location.hash !== nextHash) location.hash = showAll ? '' : effective;
         }
+      }
+    }
+    if (!showAll && typeof window.scrollTo === 'function') {
+      window.scrollTo(0, 0);
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(() => window.scrollTo(0, 0));
       }
     }
   }
@@ -679,7 +687,8 @@
     if (h) applyLang(h, true);
   });
 
-  applyLang(detectLang(), false);
+  const initial = detectLang();
+  applyLang(initial, true);
 })();
 </script>
 </body>
